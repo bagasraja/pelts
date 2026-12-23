@@ -62,7 +62,7 @@
     .bat-fill{transition:y .8s var(--ease),height .8s var(--ease),fill .4s}
     .pju-card{margin-bottom:12px}.pju-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px}
     .pju-mode{font-size:22px;font-weight:700}.pju-pwm{color:var(--secondary);font-size:13px}.pju-pwm strong{color:var(--text);font-weight:700}
-    .relay-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+    .relay-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
     .relay{min-height:76px;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--card);transition:background .3s,border-color .3s}
     .relay:has(.dot.active){background:color-mix(in srgb,var(--ok) 10%,var(--card));border-color:color-mix(in srgb,var(--ok) 45%,var(--border))}
     .relay-info{display:flex;align-items:center;gap:10px;min-width:0}.relay-title{font-size:14px;font-weight:600}.relay-desc{margin-top:2px;color:var(--muted);font-size:12px}
@@ -79,6 +79,7 @@
     .man-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px;font-weight:600}
     .man-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--border)}
     .man-name{font-weight:600}.man-name small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+    .lvl{display:flex;align-items:center;gap:10px}.lvl input{width:180px;accent-color:var(--accent)}
     .seg{display:flex;gap:4px;padding:3px;background:var(--card-2);border-radius:999px}
     .seg button{min-height:32px;padding:4px 14px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-family:inherit;font-weight:500;font-size:13px;cursor:pointer;transition:background .2s,color .2s}
     .seg button:hover{background:var(--raised)}.seg button.active{background:var(--accent);color:var(--bg)}
@@ -150,12 +151,11 @@
       <text x="355" y="34" text-anchor="middle" font-size="12" fill-opacity=".7">4S 45 Ah</text>
       <text id="fSoc" x="355" y="118" text-anchor="middle" font-size="26" font-weight="700" style="paint-order:stroke;stroke:var(--hero-bg);stroke-width:4px">--%</text>
       <text id="fPow" x="355" y="198" text-anchor="middle" font-size="13">-- W</text>
-      <path class="f-line" d="M416 110H500M500 45V165M500 45H530M500 85H530M500 125H530M500 165H530"/>
-      <path id="fOut" class="f-run" d="M416 110H500M500 45V165M500 45H530M500 85H530M500 125H530M500 165H530"/>
-      <circle id="ld1" class="ld" cx="545" cy="45" r="7"/><text x="562" y="50" font-size="14">PJU 100%</text>
-      <circle id="ld2" class="ld" cx="545" cy="85" r="7"/><text x="562" y="90" font-size="14">PJU dimmer</text>
-      <circle id="ld3" class="ld" cx="545" cy="125" r="7"/><text x="562" y="130" font-size="14">USB charger</text>
-      <circle id="ld4" class="ld" cx="545" cy="165" r="7"/><text x="562" y="170" font-size="14">Inverter</text>
+      <path class="f-line" d="M416 110H500M500 65V155M500 65H530M500 110H530M500 155H530"/>
+      <path id="fOut" class="f-run" d="M416 110H500M500 65V155M500 65H530M500 110H530M500 155H530"/>
+      <circle id="ld2" class="ld" cx="545" cy="65" r="7"/><text x="562" y="70" font-size="14">Lampu PJU</text>
+      <circle id="ld3" class="ld" cx="545" cy="110" r="7"/><text x="562" y="115" font-size="14">USB charger</text>
+      <circle id="ld4" class="ld" cx="545" cy="155" r="7"/><text x="562" y="160" font-size="14">Inverter</text>
     </svg>
   </div>
 
@@ -193,7 +193,7 @@
   </div>
 
   <div class="relay-grid">
-    <div class="relay">
+    <div class="relay" style="display:none">
       <div class="relay-info">
         <span id="d1" class="dot"></span>
         <div>
@@ -207,8 +207,8 @@
       <div class="relay-info">
         <span id="d2" class="dot"></span>
         <div>
-          <div class="relay-title">CH2 PJU Dim</div>
-          <div class="relay-desc">MOSFET D4184 (GPIO 27)</div>
+          <div class="relay-title">Lampu PJU</div>
+          <div class="relay-desc">MOSFET D4184 (PWM GPIO 25)</div>
         </div>
       </div>
       <span id="s2" class="state">--</span>
@@ -239,12 +239,14 @@
   <div class="card" id="manCard">
     <div class="man-head"><span id="manState">Mode otomatis</span><button class="chip-btn" id="manAuto" type="button">Kembalikan semua ke otomatis</button></div>
     <div class="man-row"><div class="man-name">Lampu PJU<small>mengikuti jadwal saat otomatis</small></div>
-      <div class="seg" data-c="pju"><button type="button" data-m="auto">Otomatis</button><button type="button" data-m="off">Mati</button><button type="button" data-m="full">100%</button><button type="button" data-m="dim">Dimmer</button></div></div>
+      <div class="seg" data-c="pju"><button type="button" data-m="auto">Otomatis</button><button type="button" data-m="off">Mati</button><button type="button" data-m="p30">30%</button><button type="button" data-m="p75">75%</button><button type="button" data-m="full">100%</button></div></div>
+    <div class="man-row"><div class="man-name">Atur level dimmer<small>untuk mencoba terang lampu, <span id="lvlTxt">50%</span></small></div>
+      <div class="lvl"><input id="lvl" type="range" min="0" max="100" step="5" value="50" aria-label="Level dimmer PJU"><button class="chip-btn" id="lvlGo" type="button">Terapkan</button></div></div>
     <div class="man-row"><div class="man-name">USB charger<small>CH3</small></div>
       <div class="seg" data-c="ch3"><button type="button" data-m="auto">Otomatis</button><button type="button" data-m="off">Matikan</button></div></div>
     <div class="man-row"><div class="man-name">Inverter<small>CH4</small></div>
       <div class="seg" data-c="ch4"><button type="button" data-m="auto">Otomatis</button><button type="button" data-m="off">Matikan</button></div></div>
-    <div class="meta" id="manNote">Manual bisa mematikan beban atau memaksa mode PJU. Proteksi baterai (LVD) tetap menang atas perintah manual, dan manual kembali otomatis setelah 60 menit.</div>
+    <div class="meta" id="manNote">Manual bisa mematikan beban atau mengatur terang lampu PJU (0-100%). Proteksi baterai (LVD) tetap menang atas perintah manual, dan manual kembali otomatis setelah 60 menit.</div>
   </div>
   <dialog id="secDlg"><div class="dlg-title">Rahasia kontrol</div>
     <div class="meta">Sama dengan CMD_SECRET di firmware. Hanya disimpan di tab ini dan tidak pernah dikirim ke broker.</div>
@@ -756,8 +758,8 @@
         document.getElementById('fSoc').textContent = Math.round(soc) + '%';
       }
       document.getElementById('fPow').textContent = 'beban ' + P.toFixed(1) + ' W';
-      [d.ch1_pju100, d.ch2_pjudim, d.ch3_charger, d.ch4_inverter].forEach((s, i) =>
-        document.getElementById('ld' + (i + 1)).classList.toggle('lit', Boolean(s)));
+      [d.ch2_pjudim, d.ch3_charger, d.ch4_inverter].forEach((s, i) =>
+        document.getElementById('ld' + (i + 2)).classList.toggle('lit', Boolean(s)));
       document.getElementById('fCap').textContent = (P < 0.5 ? 'Tidak ada beban terukur' : 'Baterai melayani beban') +
         (pot > 5 ? ' \u2022 garis kuning: potensi surya' : '');
       const sky = d.ok && d.day === 0 ? 'night' : (d.ok && d.code >= 51 && d.code < 100 ? 'rain' : 'day');
@@ -895,10 +897,16 @@
     document.querySelectorAll('#manCard .seg button').forEach(b =>
       b.addEventListener('click', () => sendCmd(b.parentElement.dataset.c, b.dataset.m)));
     document.getElementById('manAuto').addEventListener('click', () => sendCmd('all', 'auto'));
+    const lvl = document.getElementById('lvl');
+    lvl.addEventListener('input', () => { document.getElementById('lvlTxt').textContent = lvl.value + '%'; });
+    document.getElementById('lvlGo').addEventListener('click', () => {
+      const v = Number(lvl.value);
+      sendCmd('pju', v <= 0 ? 'off' : v >= 100 ? 'full' : 'p' + v);
+    });
     function updateMan(d) {
       if (d.man_pju === undefined) return;
       document.querySelectorAll('#manCard .seg').forEach(seg => {
-        const c = seg.dataset.c, cur = c === 'pju' ? d.man_pju : (d['man_' + c + '_off'] ? 'off' : 'auto');
+        const c = seg.dataset.c, cur = c === 'pju' ? (d.man_pju === 'dim' ? 'p' + d.man_duty : d.man_pju) : (d['man_' + c + '_off'] ? 'off' : 'auto');
         seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.m === cur));
       });
       const active = d.man_pju !== 'auto' || d.man_ch3_off || d.man_ch4_off;
