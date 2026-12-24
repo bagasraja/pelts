@@ -100,6 +100,32 @@
     @media(max-width:1100px){.grid,.relay-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:700px){body{padding:16px}header{align-items:flex-start}.toolbar{width:100%}.chip-btn,.clock-box{flex:1 1 auto}.grid,.relay-grid,.weather-grid{grid-template-columns:1fr}h1{font-size:24px}.card,.chart-card{padding:16px}.chart-wrap{height:240px}.hero-top{padding:14px 16px 0}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+    /* ===== Tata letak monitoring ===== */
+    :root{--bg:#f1f4f2;--card:#fff;--card-2:#edf1ee;--raised:#e1e7e3;--border:#dce3df;--text:#132019;--secondary:#43544a;--muted:#66766d;--accent:#17694a;--ok:#1d8653}
+    :root[data-theme=dark]{--bg:#0c110f;--card:#141b18;--card-2:#1c2521;--raised:#26312c;--border:#26312c;--text:#e3ebe6;--secondary:#a7b7ae;--muted:#7f9087;--accent:#4cc38a;--ok:#4cc38a}
+    body{padding:0 24px 24px}body>*{max-width:1400px}
+    header{position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 0;border-bottom:1px solid var(--border)}
+    .brand-logo{width:40px;height:40px}h1{font-size:19px;letter-spacing:-.01em}.sub{margin-top:2px;font-size:12px}
+    .chip-btn,.clock-box{border-radius:8px;min-height:34px}.badge{border-radius:6px}.badges{padding:12px 0}
+    .dash{display:grid;grid-template-columns:minmax(0,1fr) 390px;grid-template-areas:"kpi kpi" "flow side" "energy side" "chart side" "wx wx";gap:16px;align-items:start}
+    .a-kpi{grid-area:kpi}.a-flow{grid-area:flow}.a-side{grid-area:side}.a-energy{grid-area:energy}.a-chart{grid-area:chart}.a-wx{grid-area:wx}
+    .dash .section-title{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--secondary)}
+    .card,.relay{border-radius:10px}.dash .card{margin-bottom:0}.grid .card:hover{transform:none}
+    .a-kpi .grid,.a-wx .grid{gap:1px;background:var(--border);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:0}
+    .a-kpi .grid .card,.a-wx .grid .card{border:0;border-radius:0;padding:16px 18px}
+    .a-wx .weather-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.a-wx .val{font-size:22px}.val{font-size:30px}
+    .hero,[data-sky]{--hero:var(--card);--hero-ink:var(--text);--hero-bg:var(--card-2)}
+    .hero{margin:0}.hero-top{padding:14px 18px 0}.hero-top b{font-size:14px}
+    #flow,[data-sky] #flow{--cloud:#c9d3da}:root[data-theme=dark] #flow{--cloud:#56656f}
+    .a-side .pju-card{margin-bottom:8px}
+    .a-side .relay-grid{grid-template-columns:1fr;gap:8px;margin-bottom:8px}.a-side .relay{min-height:60px}
+    .a-side .man-head{font-size:13px}.a-side .man-head .toolbar{width:100%}.a-side .man-head .chip-btn{flex:1;font-size:12px;padding:4px 8px}
+    .a-side .man-row{flex-direction:column;align-items:stretch;gap:8px}.a-side .seg{border-radius:8px}.a-side .seg button{flex:1;border-radius:6px;padding:4px 6px}
+    .a-side .lvl input{flex:1;width:auto}
+    .chart-card{padding:18px}.chart-wrap{height:260px}footer{margin-top:16px}
+    @media(max-width:1100px){.dash{grid-template-columns:minmax(0,1fr);grid-template-areas:"kpi" "flow" "side" "energy" "chart" "wx"}.a-wx .weather-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:700px){body{padding:0 12px 16px}header{position:static}.a-kpi .grid,.a-wx .weather-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.val{font-size:24px}}
   </style>
 </head>
 <body>
@@ -108,7 +134,7 @@
       <img class="brand-logo" src="91c8ea84-6568-48b8-ac39-ceb90e357a04_removalai_preview.png" alt="Unesa Smart Sustainability Campus">
       <div>
         <h1>PLTS Off-Grid, Smart PJU &amp; Cuaca</h1>
-        <div class="sub">Unesa Smart Sustainability Campus &bull; Surabaya &bull; MQTT WSS</div>
+        <div class="sub">Unesa Smart Sustainability Campus &bull; Surabaya</div>
       </div>
     </div>
     <div class="toolbar">
@@ -124,12 +150,36 @@
   </header>
 
   <div class="badges">
-    <span id="mqttBadge" class="badge">Menghubungkan ke broker...</span>
+    <span id="mqttBadge" class="badge">Menghubungkan...</span>
     <span id="sensorBadge" class="badge">INA226: --</span>
     <span id="weatherBadge" class="badge">Cuaca: --</span>
   </div>
 
-  <div class="card hero" id="hero" data-sky="day">
+  <main class="dash">
+  <section class="a-kpi"><div class="section-title">Kelistrikan PLTS &amp; Proteksi LVD</div>
+  <div class="grid">
+    <div class="card">
+      <div class="label">Tegangan Baterai (LiFePO4 4S)</div>
+      <div class="val"><span id="v">--</span> <span class="unit">V</span></div>
+    </div>
+    <div class="card">
+      <div class="label">Arus Sistem</div>
+      <div class="val"><span id="i">--</span> <span class="unit">A</span></div>
+    </div>
+    <div class="card">
+      <div class="label">Daya</div>
+      <div class="val"><span id="p">--</span> <span class="unit">W</span></div>
+    </div>
+    <div class="card">
+      <div class="label">Estimasi SoC</div>
+      <div class="val"><span id="soc">--</span> <span class="unit">%</span></div>
+      <div class="bar-bg"><div id="socBar" class="bar-fill"></div></div>
+      <div class="meta" id="batInfo">45 Ah &bull; 4S</div>
+    </div>
+  </div>
+
+  </section>
+  <section class="a-flow"><div class="card hero" id="hero" data-sky="day">
     <div class="hero-top"><b>Aliran energi</b><span id="fCap">Menunggu data perangkat…</span></div>
     <svg id="flow" viewBox="0 0 760 220" role="img" aria-label="Diagram aliran energi dari panel surya ke baterai dan beban">
       <circle id="fSun" class="sun-c" cx="150" cy="38" r="13" fill="var(--sun)" fill-opacity=".4"/>
@@ -159,29 +209,8 @@
     </svg>
   </div>
 
-  <div class="section-title">Kelistrikan PLTS &amp; Proteksi LVD</div>
-  <div class="grid">
-    <div class="card">
-      <div class="label">Tegangan Baterai (LiFePO4 4S)</div>
-      <div class="val"><span id="v">--</span> <span class="unit">V</span></div>
-    </div>
-    <div class="card">
-      <div class="label">Arus Sistem</div>
-      <div class="val"><span id="i">--</span> <span class="unit">A</span></div>
-    </div>
-    <div class="card">
-      <div class="label">Daya</div>
-      <div class="val"><span id="p">--</span> <span class="unit">W</span></div>
-    </div>
-    <div class="card">
-      <div class="label">Estimasi SoC</div>
-      <div class="val"><span id="soc">--</span> <span class="unit">%</span></div>
-      <div class="bar-bg"><div id="socBar" class="bar-fill"></div></div>
-      <div class="meta" id="batInfo">45 Ah &bull; 4S</div>
-    </div>
-  </div>
-
-  <div class="card pju-card">
+  </section>
+  <aside class="a-side"><div class="section-title">Status &amp; kontrol</div><div class="card pju-card">
     <div class="label">Status PJU Otomatis</div>
     <div class="pju-row">
       <div id="pjuMode" class="pju-mode">--</div>
@@ -208,7 +237,7 @@
         <span id="d2" class="dot"></span>
         <div>
           <div class="relay-title">Lampu PJU</div>
-          <div class="relay-desc">MOSFET D4184 (PWM GPIO 25)</div>
+          <div class="relay-desc">MOSFET D4184 (PWM GPIO 14)</div>
         </div>
       </div>
       <span id="s2" class="state">--</span>
@@ -218,7 +247,7 @@
         <span id="d3" class="dot"></span>
         <div>
           <div class="relay-title">CH3 USB Charger</div>
-          <div class="relay-desc">Type-A &amp; C (GPIO 14)</div>
+          <div class="relay-desc">Type-A &amp; C (GPIO 33)</div>
         </div>
       </div>
       <span id="s3" class="state">--</span>
@@ -228,7 +257,7 @@
         <span id="d4" class="dot"></span>
         <div>
           <div class="relay-title">CH4 Inverter</div>
-          <div class="relay-desc">1000W LVD (GPIO 32)</div>
+          <div class="relay-desc">1000W LVD (GPIO 25)</div>
         </div>
       </div>
       <span id="s4" class="state">--</span>
@@ -253,7 +282,8 @@
     <input id="secInput" type="password" autocomplete="off" aria-label="Rahasia kontrol">
     <div class="dlg-actions"><button class="chip-btn" id="secCancel" type="button">Batal</button><button class="chip-btn" id="secOk" type="button" aria-pressed="true">Simpan</button></div></dialog>
 
-  <div class="section-title">Energi 24 jam terakhir</div>
+  </aside>
+  <section class="a-energy"><div class="section-title">Energi 24 jam terakhir</div>
   <div class="card" id="energyCard">
     <div class="en-stats">
       <div><div class="label">Energi terpakai</div><div class="val"><span id="enOut">--</span></div></div>
@@ -263,7 +293,8 @@
     <div class="meta" id="enNote">Menunggu data…</div>
   </div>
 
-  <div class="card chart-card">
+  </section>
+  <section class="a-chart"><div class="card chart-card">
     <div class="chart-header">
       <div class="label">Grafik Real-Time (30 Data Terakhir)</div>
       <div class="tabs">
@@ -278,7 +309,8 @@
     </div>
   </div>
 
-  <div class="section-title">Monitor Cuaca &amp; Potensi Surya (Open-Meteo)</div>
+  </section>
+  <section class="a-wx"><div class="section-title">Monitor Cuaca &amp; Potensi Surya (Open-Meteo)</div>
   <div class="grid weather-grid">
     <div class="card">
       <div class="label">Suhu &amp; Kondisi Langit</div>
@@ -315,8 +347,10 @@
     </div>
   </div>
 
+  </section>
+  </main>
   <footer>
-    Broker: <code id="brokerLabel">-</code> &bull; Base Topik: <code id="topicLabel">-</code><br>
+    <span hidden><code id="brokerLabel"></code><code id="topicLabel"></code></span>
     Data terakhir: <strong id="lastUpdate">Belum ada data</strong>
   </footer>
 
@@ -633,7 +667,7 @@
     const decoder = new TextDecoder();
 
     if (typeof mqtt === 'undefined') {
-      setBadge('mqttBadge', 'Library MQTT gagal dimuat', 'err');
+      setBadge('mqttBadge', 'Gagal memuat koneksi data', 'err');
     } else {
       const options = {
         clientId: 'web-ussc-' + Math.random().toString(16).slice(2, 10),
@@ -648,22 +682,22 @@
       window.mqttRef = client;   // dipakai kontrol manual
 
       client.on('connect', () => {
-        setBadge('mqttBadge', 'Broker terhubung • menunggu status perangkat...', 'warn');
+        setBadge('mqttBadge', 'Tersambung • menunggu data perangkat...', 'warn');
         client.subscribe([CONFIG.topicStatus, CONFIG.topicState], (err) => {
-          if (err) setBadge('mqttBadge', 'Subscribe MQTT gagal', 'err');
+          if (err) setBadge('mqttBadge', 'Gagal mengambil data', 'err');
         });
       });
 
       client.on('reconnect', () => {
-        setBadge('mqttBadge', 'Menyambung ulang ke broker...', 'warn');
+        setBadge('mqttBadge', 'Menyambung ulang...', 'warn');
       });
 
       client.on('offline', () => {
-        setBadge('mqttBadge', 'Broker offline', 'err');
+        setBadge('mqttBadge', 'Koneksi terputus', 'err');
       });
 
       client.on('error', () => {
-        setBadge('mqttBadge', 'Error koneksi broker', 'err');
+        setBadge('mqttBadge', 'Koneksi bermasalah', 'err');
       });
 
       client.on('message', (topic, payload) => {
@@ -883,7 +917,7 @@
     async function sendCmd(c, m) {
       const note = document.getElementById('manNote'), ref = window.mqttRef;
       if (demoTimer) { note.textContent = 'Matikan mode Demo dulu sebelum mengontrol perangkat.'; return; }
-      if (!ref || !ref.connected) { note.textContent = 'Belum tersambung ke broker.'; return; }
+      if (!ref || !ref.connected) { note.textContent = 'Belum tersambung ke server.'; return; }
       // Mode uji coba: tanpa password. "h" hanya pengisi agar format tetap sama.
       lastSentMs = Date.now();
       ref.publish(topicCmd, JSON.stringify({ t: Math.floor(Date.now() / 1000), c, m, h: '-' }));
