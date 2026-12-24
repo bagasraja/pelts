@@ -126,6 +126,12 @@
     .chart-card{padding:18px}.chart-wrap{height:260px}footer{margin-top:16px}
     @media(max-width:1100px){.dash{grid-template-columns:minmax(0,1fr);grid-template-areas:"kpi" "flow" "side" "energy" "chart" "wx"}.a-wx .weather-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:700px){body{padding:0 12px 16px}header{position:static}.a-kpi .grid,.a-wx .weather-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.val{font-size:24px}}
+
+    /* ===== Perangkat offline ===== */
+    #offBar{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:14px;padding:12px 16px;border-radius:10px;border:1px solid var(--err);background:color-mix(in srgb,var(--err) 10%,var(--card))}
+    #offBar[hidden]{display:none}#offBar strong{color:var(--err)}
+    body.offline .a-kpi,body.offline .a-flow,body.offline .a-wx,body.offline .pju-card,body.offline .relay-grid,body.offline #manCard{filter:grayscale(1);opacity:.5}
+    body.offline .f-run{opacity:0}body.offline .dot.active{animation:none;box-shadow:none}
   </style>
 </head>
 <body>
@@ -918,15 +924,21 @@
       const note = document.getElementById('manNote'), ref = window.mqttRef;
       if (demoTimer) { note.textContent = 'Matikan mode Demo dulu sebelum mengontrol perangkat.'; return; }
       if (!ref || !ref.connected) { note.textContent = 'Belum tersambung ke server.'; return; }
-      // Mode uji coba: tanpa password. "h" hanya pengisi agar format tetap sama.
-      lastSentMs = Date.now();
-      ref.publish(topicCmd, JSON.stringify({ t: Math.floor(Date.now() / 1000), c, m, h: '-' }));
+      if (!(window.crypto && crypto.subtle)) { note.textContent = 'Kontrol butuh HTTPS. Buka halaman dengan https://'; return; }
+      if (!secret) {
+        secret = await askSecret();
+        if (!secret) return;
+        try { sessionStorage.setItem('ussc_secret', secret); } catch {}
+      }
+      const ts = Math.max(Math.floor(Date.now() / 1000), lastCmdTs + 1);
+      lastCmdTs = ts; lastSentMs = Date.now();
+      ref.publish(topicCmd, JSON.stringify({ t: ts, c, m, h: await signMsg(ts + '|' + c + '|' + m) }));
       note.textContent = 'Perintah dikirim, menunggu konfirmasi perangkat…';
     }
     document.querySelectorAll('#manCard .seg button').forEach(b =>
       b.addEventListener('click', () => sendCmd(b.parentElement.dataset.c, b.dataset.m)));
     document.getElementById('manAuto').addEventListener('click', () => sendCmd('all', 'auto'));
-    const sendAll = list => list.forEach(([c, m]) => sendCmd(c, m));
+    const sendAll = async list => { for (const [c, m] of list) { await sendCmd(c, m); if (!secret) return; } };   // berurutan
     document.getElementById('manOn').addEventListener('click', () => sendAll([['pju', 'full'], ['ch3', 'auto'], ['ch4', 'auto']]));
     document.getElementById('manOff').addEventListener('click', () => sendAll([['pju', 'off'], ['ch3', 'off'], ['ch4', 'off']]));
     const lvl = document.getElementById('lvl');
@@ -969,6 +981,31 @@
       step(); demoTimer = setInterval(step, 1500);
     });
     applyTheme();
+
+    // ================= INDIKATOR PERANGKAT OFFLINE =================
+    const STALE_MS = 30000;   // tidak ada data baru selama ini = dianggap offline
+    const offBar = document.createElement('div');
+    offBar.id = 'offBar'; offBar.hidden = true; offBar.setAttribute('role', 'status');
+    document.querySelector('.badges').after(offBar);
+    let lastRx = 0, lastDevTime = '';
+    function checkOffline() {
+      const badge = document.getElementById('mqttBadge').textContent;
+      const devOff = /offline/i.test(badge), netOff = /terputus|Menyambung ulang|bermasalah/i.test(badge);
+      const stale = lastRx > 0 && Date.now() - lastRx > STALE_MS;
+      const off = !demoTimer && (devOff || netOff || stale);
+      document.body.classList.toggle('offline', off);
+      offBar.hidden = !off;
+      document.querySelectorAll('#manCard button, #manCard input').forEach(el => { el.disabled = off; });
+      if (!off) return;
+      const why = netOff ? 'Koneksi ke server terputus.' : devOff ? 'Perangkat offline.' : 'Tidak ada data baru lebih dari 30 detik.';
+      offBar.innerHTML = '<strong></strong><span></span>';
+      offBar.firstChild.textContent = why;
+      offBar.lastChild.textContent = 'Angka yang tampil adalah data lama' + (lastDevTime ? ' (jam perangkat ' + lastDevTime + ')' : '') + ', bukan kondisi sekarang. Kontrol dinonaktifkan.';
+    }
+    const _updateUIoff = updateUI;
+    updateUI = function (d) { _updateUIoff(d); lastRx = Date.now(); lastDevTime = typeof d.time === 'string' ? d.time : ''; checkOffline(); };
+    new MutationObserver(checkOffline).observe(document.getElementById('mqttBadge'), { childList: true, characterData: true, subtree: true });
+    setInterval(checkOffline, 2000);
   </script>
 </body>
 </html>
