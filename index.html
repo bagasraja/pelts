@@ -237,15 +237,15 @@
 
   <div class="section-title">Kontrol manual</div>
   <div class="card" id="manCard">
-    <div class="man-head"><span id="manState">Mode otomatis</span><button class="chip-btn" id="manAuto" type="button">Kembalikan semua ke otomatis</button></div>
+    <div class="man-head"><span id="manState">Mode otomatis</span><span class="toolbar"><button class="chip-btn" id="manOn" type="button">Nyalakan semua</button><button class="chip-btn" id="manOff" type="button">Matikan semua</button><button class="chip-btn" id="manAuto" type="button">Kembali otomatis</button></span></div>
     <div class="man-row"><div class="man-name">Lampu PJU<small>mengikuti jadwal saat otomatis</small></div>
       <div class="seg" data-c="pju"><button type="button" data-m="auto">Otomatis</button><button type="button" data-m="off">Mati</button><button type="button" data-m="p30">30%</button><button type="button" data-m="p75">75%</button><button type="button" data-m="full">100%</button></div></div>
     <div class="man-row"><div class="man-name">Atur level dimmer<small>untuk mencoba terang lampu, <span id="lvlTxt">50%</span></small></div>
       <div class="lvl"><input id="lvl" type="range" min="0" max="100" step="5" value="50" aria-label="Level dimmer PJU"><button class="chip-btn" id="lvlGo" type="button">Terapkan</button></div></div>
     <div class="man-row"><div class="man-name">USB charger<small>CH3</small></div>
-      <div class="seg" data-c="ch3"><button type="button" data-m="auto">Otomatis</button><button type="button" data-m="off">Matikan</button></div></div>
+      <div class="seg" data-c="ch3"><button type="button" data-m="auto">Nyala</button><button type="button" data-m="off">Matikan</button></div></div>
     <div class="man-row"><div class="man-name">Inverter<small>CH4</small></div>
-      <div class="seg" data-c="ch4"><button type="button" data-m="auto">Otomatis</button><button type="button" data-m="off">Matikan</button></div></div>
+      <div class="seg" data-c="ch4"><button type="button" data-m="auto">Nyala</button><button type="button" data-m="off">Matikan</button></div></div>
     <div class="meta" id="manNote">Manual bisa mematikan beban atau mengatur terang lampu PJU (0-100%). Proteksi baterai (LVD) tetap menang atas perintah manual, dan manual kembali otomatis setelah 60 menit.</div>
   </div>
   <dialog id="secDlg"><div class="dlg-title">Rahasia kontrol</div>
@@ -555,7 +555,8 @@
       socBar.style.width = (soc !== null ? soc : 0) + '%';
       socBar.style.background = soc !== null && soc >= 50 ? 'var(--ok)' : (soc !== null && soc >= 20 ? 'var(--warn)' : 'var(--err)');
 
-      document.getElementById('pjuMode').textContent = d.pju_mode || '--';
+      const WHY = { sensor: 'sensor INA226 tidak terbaca', lvd: 'proteksi baterai (tegangan rendah)', manual_off: 'dimatikan manual', manual: 'diatur manual', jadwal: 'di luar jam jadwal', aktif: 'sesuai jadwal' };
+      document.getElementById('pjuMode').textContent = (d.pju_mode || '--') + (d.pju_why ? ' \u2022 ' + (WHY[d.pju_why] || d.pju_why) : '');
       document.getElementById('pwm').textContent = pwm !== null ? Math.round(pwm) + '%' : '--';
       document.getElementById('pwmBar').style.width = (pwm !== null ? pwm : 0) + '%';
 
@@ -883,20 +884,17 @@
       const note = document.getElementById('manNote'), ref = window.mqttRef;
       if (demoTimer) { note.textContent = 'Matikan mode Demo dulu sebelum mengontrol perangkat.'; return; }
       if (!ref || !ref.connected) { note.textContent = 'Belum tersambung ke broker.'; return; }
-      if (!(window.crypto && crypto.subtle)) { note.textContent = 'Browser ini tidak bisa menandatangani perintah (butuh HTTPS).'; return; }
-      if (!secret) {
-        secret = await askSecret();
-        if (!secret) return;
-        try { sessionStorage.setItem('ussc_secret', secret); } catch {}
-      }
-      const ts = Math.max(Math.floor(Date.now() / 1000), lastCmdTs + 1);
-      lastCmdTs = ts; lastSentMs = Date.now();
-      ref.publish(topicCmd, JSON.stringify({ t: ts, c, m, h: await signMsg(ts + '|' + c + '|' + m) }));
+      // Mode uji coba: tanpa password. "h" hanya pengisi agar format tetap sama.
+      lastSentMs = Date.now();
+      ref.publish(topicCmd, JSON.stringify({ t: Math.floor(Date.now() / 1000), c, m, h: '-' }));
       note.textContent = 'Perintah dikirim, menunggu konfirmasi perangkat…';
     }
     document.querySelectorAll('#manCard .seg button').forEach(b =>
       b.addEventListener('click', () => sendCmd(b.parentElement.dataset.c, b.dataset.m)));
     document.getElementById('manAuto').addEventListener('click', () => sendCmd('all', 'auto'));
+    const sendAll = list => list.forEach(([c, m]) => sendCmd(c, m));
+    document.getElementById('manOn').addEventListener('click', () => sendAll([['pju', 'full'], ['ch3', 'auto'], ['ch4', 'auto']]));
+    document.getElementById('manOff').addEventListener('click', () => sendAll([['pju', 'off'], ['ch3', 'off'], ['ch4', 'off']]));
     const lvl = document.getElementById('lvl');
     lvl.addEventListener('input', () => { document.getElementById('lvlTxt').textContent = lvl.value + '%'; });
     document.getElementById('lvlGo').addEventListener('click', () => {
