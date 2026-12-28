@@ -662,6 +662,7 @@
           seriesData.use_W.shift();
         }
         if (chart) chart.update('none');
+        savePref('ussc_chart', JSON.stringify({ at: Date.now(), l: chartLabels, s: seriesData }));
       }
     }
 
@@ -851,9 +852,20 @@
         return '<div class="eb" title="' + lbl + ' \u2022 charging ' + fmtWh(d.eh_in[k]) + ', usage ' + fmtWh(o) + '"><div class="u"><span style="height:' +
           (d.eh_in[k] / max * 100) + '%"></span></div><div class="dn"><span style="height:' + (o / max * 100) + '%"></span></div></div>';
       }).join('');
-      note.textContent = 'Tercatat ' + d.e_cov.toFixed(1) + ' jam dari 24 jam. Hijau: charging, kuning: usage (selisih bersih di baterai).';
+      note.textContent = 'Tercatat ' + d.e_cov.toFixed(1) + ' jam dari 24 jam. Hijau: charging, kuning: usage (selisih bersih di baterai).' +
+        (d.rst ? ' ESP32 menyala ' + Math.floor(d.up / 60) + ' menit, restart terakhir: ' + d.rst + '.' : '');
     }
     renderEnergy(); setInterval(renderEnergy, 60000);
+    // Pulihkan grafik setelah halaman di-refresh (berlaku 1 jam)
+    try {
+      const old = JSON.parse(loadPref('ussc_chart', 'null'));
+      if (old && Date.now() - old.at < 3600000) {
+        chartLabels.push(...old.l);
+        Object.keys(seriesData).forEach(k => seriesData[k].push(...(old.s[k] || [])));
+        if (chart) chart.update('none');
+        renderStats();
+      }
+    } catch { /* data lama rusak: mulai dari kosong */ }
     const _updateUI = updateUI;
     updateUI = function (d) { _updateUI(d); updateFlow(d); updateBat(d); updateSolar(d); addEnergy(d); updateMan(d); renderStats(); };
 
