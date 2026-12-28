@@ -132,6 +132,7 @@
     #offBar[hidden]{display:none}#offBar strong{color:var(--err)}
     body.offline .a-kpi,body.offline .a-flow,body.offline .a-wx,body.offline .pju-card,body.offline .relay-grid,body.offline #manCard{filter:grayscale(1);opacity:.5}
     body.offline .f-run{opacity:0}body.offline .dot.active{animation:none;box-shadow:none}
+    .eb{grid-template-rows:1fr 1fr!important}.eb .dn{display:flex;min-width:0}.eb .u span{background:var(--ok)}.eb .dn span{background:var(--warn)}
   </style>
 </head>
 <body>
@@ -168,12 +169,12 @@
       <div class="val"><span id="v">--</span> <span class="unit">V</span></div>
     </div>
     <div class="card">
-      <div class="label">Arus Sistem</div>
-      <div class="val"><span id="i">--</span> <span class="unit">A</span></div>
+      <div class="label">Charging (PV)</div>
+      <div class="val"><span id="i">--</span> <span class="unit">W</span></div><div class="meta" id="chgA">-- A</div>
     </div>
     <div class="card">
-      <div class="label">Daya</div>
-      <div class="val"><span id="p">--</span> <span class="unit">W</span></div>
+      <div class="label">Usage (beban)</div>
+      <div class="val"><span id="p">--</span> <span class="unit">W</span></div><div class="meta" id="useA">-- A</div>
     </div>
     <div class="card">
       <div class="label">Estimasi SoC</div>
@@ -289,8 +290,8 @@
   <section class="a-energy"><div class="section-title">Energi 24 jam terakhir</div>
   <div class="card" id="energyCard">
     <div class="en-stats">
-      <div><div class="label">Energi terpakai</div><div class="val"><span id="enOut">--</span></div></div>
-      <div><div class="label">Rata-rata daya</div><div class="val"><span id="enAvg">--</span></div></div>
+      <div><div class="label">Charging</div><div class="val sun-val"><span id="enIn">--</span></div></div>
+      <div><div class="label">Usage</div><div class="val"><span id="enOut">--</span></div></div>
     </div>
     <div id="enBars" class="en-bars" aria-label="Energi per jam, 24 jam terakhir"></div>
     <div class="meta" id="enNote">Menunggu data…</div>
@@ -302,8 +303,8 @@
       <div class="label">Grafik Real-Time (30 Data Terakhir)</div>
       <div class="tabs">
         <button class="tab active" data-metric="voltage_V" type="button">Tegangan</button>
-        <button class="tab" data-metric="current_A" type="button">Arus</button>
-        <button class="tab" data-metric="power_W" type="button">Daya</button>
+        <button class="tab" data-metric="chg_W" type="button">Charging</button>
+        <button class="tab" data-metric="use_W" type="button">Usage</button>
       </div>
     </div>
     <div id="chartStats"></div>
@@ -505,11 +506,11 @@
     // ================================================================
     const seriesMeta = {
       voltage_V: { label: 'Tegangan (V)', color: '#c6d99b', bg: 'rgba(198, 217, 155, 0.14)' },
-      current_A: { label: 'Arus (A)',     color: '#b2bdb0', bg: 'rgba(178, 189, 176, 0.10)' },
-      power_W:   { label: 'Daya (W)',     color: '#a7c979', bg: 'rgba(167, 201, 121, 0.12)' }
+      chg_W: { label: 'Charging (W)',     color: '#b2bdb0', bg: 'rgba(178, 189, 176, 0.10)' },
+      use_W: { label: 'Usage (W)',     color: '#a7c979', bg: 'rgba(167, 201, 121, 0.12)' }
     };
     const chartLabels = [];
-    const seriesData = { voltage_V: [], current_A: [], power_W: [] };
+    const seriesData = { voltage_V: [], chg_W: [], use_W: [] };
     let activeMetric = 'voltage_V';
     let chart = null;
 
@@ -584,8 +585,10 @@
       const pwm = isValidNum(d.pwm_pct) ? Math.min(100, d.pwm_pct) : null;
 
       document.getElementById('v').textContent = hasV ? d.voltage_V.toFixed(2) : '--';
-      document.getElementById('i').textContent = hasI ? d.current_A.toFixed(2) : '--';
-      document.getElementById('p').textContent = hasP ? d.power_W.toFixed(2) : '--';
+      document.getElementById('i').textContent = hasP ? Math.max(0, -d.power_W).toFixed(2) : '--';   // minus = charging
+      document.getElementById('chgA').textContent = hasI ? Math.max(0, -d.current_A).toFixed(2) + ' A' : '-- A';
+      document.getElementById('useA').textContent = hasI ? Math.max(0, d.current_A).toFixed(2) + ' A' : '-- A';
+      document.getElementById('p').textContent = hasP ? Math.max(0, d.power_W).toFixed(2) : '--';
       document.getElementById('soc').textContent = soc !== null ? soc.toFixed(1) : '--';
 
       const socBar = document.getElementById('socBar');
@@ -650,13 +653,13 @@
       if (hasV && hasI && hasP) {
         chartLabels.push(timeStr);
         seriesData.voltage_V.push(d.voltage_V);
-        seriesData.current_A.push(d.current_A);
-        seriesData.power_W.push(d.power_W);
+        seriesData.chg_W.push(Math.max(0, -d.power_W));
+        seriesData.use_W.push(Math.max(0, d.power_W));
         if (chartLabels.length > CONFIG.maxPoints) {
           chartLabels.shift();
           seriesData.voltage_V.shift();
-          seriesData.current_A.shift();
-          seriesData.power_W.shift();
+          seriesData.chg_W.shift();
+          seriesData.use_W.shift();
         }
         if (chart) chart.update('none');
       }
@@ -765,10 +768,10 @@
 
     // Statistik grafik + warna seri
     Object.assign(seriesMeta.voltage_V, { color: '#4d8a2e', bg: 'rgba(77,138,46,.16)' });
-    Object.assign(seriesMeta.current_A, { color: '#c27d1a', bg: 'rgba(194,125,26,.16)' });
-    Object.assign(seriesMeta.power_W,   { color: '#2f86a8', bg: 'rgba(47,134,168,.16)' });
+    Object.assign(seriesMeta.chg_W, { color: '#2e9a5c', bg: 'rgba(46,154,92,.16)' });
+    Object.assign(seriesMeta.use_W,   { color: '#c27d1a', bg: 'rgba(194,125,26,.16)' });
     if (chart) { chart.options.interaction = { mode: 'index', intersect: false }; chart.options.plugins.tooltip = { displayColors: false }; }
-    const unitOf = { voltage_V: 'V', current_A: 'A', power_W: 'W' };
+    const unitOf = { voltage_V: 'V', chg_W: 'W', use_W: 'W' };
     function renderStats() {
       const a = seriesData[activeMetric], box = document.getElementById('chartStats'), u = unitOf[activeMetric];
       if (!a.length) { box.textContent = 'Belum ada data. Grafik terisi saat perangkat mengirim data.'; return; }
@@ -787,7 +790,8 @@
       const pot = isValidNum(d.rad) ? d.rad / 1000 * PV.wp * PV.pr : 0;   // potensi surya (bukan hasil ukur)
       const spd = Math.max(0.35, 1.6 - P / 150) + 's';
       const fin = document.getElementById('fIn'), fout = document.getElementById('fOut');
-      fin.classList.toggle('on', pot > 5); fout.classList.toggle('on', anyLoad);
+      const chg = d.power_W < -0.5;
+      fin.classList.toggle('on', chg); fout.classList.toggle('on', anyLoad);
       fin.style.animationDuration = fout.style.animationDuration = spd;
       if (soc !== null) {
         const bat = document.getElementById('fBat'), h = 110 * soc / 100;
@@ -795,11 +799,10 @@
         bat.style.fill = soc >= 50 ? 'var(--ok)' : soc >= 20 ? 'var(--warn)' : 'var(--err)';
         document.getElementById('fSoc').textContent = Math.round(soc) + '%';
       }
-      document.getElementById('fPow').textContent = 'beban ' + P.toFixed(1) + ' W';
+      document.getElementById('fPow').textContent = (chg ? 'charging ' : 'usage ') + P.toFixed(1) + ' W';
       [d.ch2_pjudim, d.ch3_charger, d.ch4_inverter].forEach((s, i) =>
         document.getElementById('ld' + (i + 2)).classList.toggle('lit', Boolean(s)));
-      document.getElementById('fCap').textContent = (P < 0.5 ? 'Tidak ada beban terukur' : 'Baterai melayani beban') +
-        (pot > 5 ? ' \u2022 garis kuning: potensi surya' : '');
+      document.getElementById('fCap').textContent = P < 0.5 ? 'Tidak ada aliran daya' : chg ? 'PV mengisi baterai' : 'Baterai melayani beban';
       const sky = d.ok && d.day === 0 ? 'night' : (d.ok && d.code >= 51 && d.code < 100 ? 'rain' : 'day');
       document.getElementById('hero').dataset.sky = sky;
     }
@@ -811,7 +814,8 @@
       const rem = BAT.ah * Math.min(100, d.soc_pct) / 100;
       let t = '';
       if (typeof d.current_A === 'number' && Math.abs(d.current_A) > 0.05) {
-        t = ' \u2022 habis \u00b1 ' + formatDuration(rem / Math.abs(d.current_A) * 3600);   // beban saja, tanpa pengisian
+        const chg = d.current_A < 0;
+        t = (chg ? ' \u2022 penuh \u00b1 ' : ' \u2022 habis \u00b1 ') + formatDuration((chg ? BAT.ah - rem : rem) / Math.abs(d.current_A) * 3600);
       }
       el.innerHTML = '<strong>' + rem.toFixed(1) + ' Ah</strong> / ' + BAT.ah + ' Ah \u2022 ' + Math.round(rem * BAT.wh / BAT.ah) + ' Wh' + t;
     }
@@ -830,57 +834,24 @@
       document.getElementById('fPot').textContent = 'potensi \u00b1' + Math.round(d.rad / 1000 * PV.wp * PV.pr) + ' W';
     }
 
-    // ================= ENERGI TERPAKAI 24 JAM =================
-    // INA226 ada di output baterai: seluruh daya terukur dihitung sebagai energi terpakai.
-    const EN_KEY = 'ussc_energy_v2', HOUR = 3600000;
-    let buckets = [], lastEnT = 0, devEn = null;
-    try { buckets = JSON.parse(loadPref(EN_KEY, '[]')); if (!Array.isArray(buckets)) buckets = []; } catch { buckets = []; }
-    const fmtWh = w => w >= 1000 ? (w / 1000).toFixed(2) + ' kWh' : Math.round(w) + ' Wh';
-    function showEnergy(tot, cov, vals, labels, note) {
-      document.getElementById('enOut').textContent = cov > 0 ? fmtWh(tot) : '--';
-      document.getElementById('enAvg').textContent = cov > 0.01 ? Math.round(tot / cov) + ' W' : '--';
-      const max = Math.max(1, ...vals);
-      document.getElementById('enBars').innerHTML = vals.map((v, k) => '<div class="eb" title="' + labels[k] + ' \u2022 ' + fmtWh(v) +
-        '"><div class="u"><span style="height:' + (v / max * 100) + '%"></span></div></div>').join('');
-      document.getElementById('enNote').textContent = note;
-    }
+    // ================= CHARGING & USAGE 24 JAM (dihitung ESP32) =================
+    let devEn = null;
+    const fmtWh = v => v >= 1000 ? (v / 1000).toFixed(2) + ' kWh' : v.toFixed(v < 10 ? 1 : 0) + ' Wh';
     function addEnergy(d) {
-      if (demoTimer) { lastEnT = 0; return; }
-      if (Array.isArray(d.eh_out)) { devEn = d; renderEnergy(); return; }
-      if (!isValidNum(Math.abs(d.power_W))) return;
-      const now = Date.now();
-      if (lastEnT) {
-        const dt = (now - lastEnT) / 1000;
-        if (dt > 0 && dt <= 180) {
-          const hr = Math.floor(now / HOUR) * HOUR;
-          let b = buckets.find(x => x.t === hr);
-          if (!b) buckets.push(b = { t: hr, o: 0, s: 0 });
-          b.o += Math.abs(d.power_W) * dt / 3600;
-          b.s += dt;
-        }
-      }
-      lastEnT = now;
-      buckets = buckets.filter(x => x.t > now - 25 * HOUR);
-      savePref(EN_KEY, JSON.stringify(buckets));
-      renderEnergy();
+      if (Array.isArray(d.eh_in) && Array.isArray(d.eh_out)) { devEn = d; renderEnergy(); }
     }
     function renderEnergy() {
-      const curH = new Date().getHours(), lbl = k => String(((curH - (23 - k)) % 24 + 24) % 24).padStart(2, '0') + ':00';
-      const labels = Array.from({ length: 24 }, (_, k) => lbl(k));
-      if (devEn) {
-        const d = devEn;
-        showEnergy(d.e_out, d.e_cov, d.eh_out, labels, d.e_cov > 0 ?
-          'Dihitung dan disimpan oleh ESP32. Tercatat ' + d.e_cov.toFixed(1) + ' jam dari 24 jam.' :
-          'Menunggu ESP32 sinkron waktu (NTP) agar energi mulai terhitung.');
-        return;
-      }
-      const now = Date.now(), cur = Math.floor(now / HOUR) * HOUR, from = now - 24 * HOUR;
-      const win = buckets.filter(x => x.t + HOUR > from);
-      const secs = win.reduce((a, b) => a + b.s, 0), tot = win.reduce((a, b) => a + b.o, 0);
-      const vals = Array.from({ length: 24 }, (_, k) => (buckets.find(x => x.t === cur - (23 - k) * HOUR) || { o: 0 }).o);
-      showEnergy(tot, secs / 3600, vals, labels, secs ?
-        'Tercatat ' + (secs / 3600).toFixed(1) + ' jam dari 24 jam. Hanya terhitung saat halaman ini terbuka dan menerima data.' :
-        'Belum ada data. Biarkan halaman ini terbuka agar energi terhitung.');
+      const note = document.getElementById('enNote');
+      if (!devEn) { note.textContent = 'Menunggu data energi dari ESP32.'; return; }
+      const d = devEn, curH = new Date().getHours(), max = Math.max(1, ...d.eh_in, ...d.eh_out);
+      document.getElementById('enIn').textContent = fmtWh(d.e_in);
+      document.getElementById('enOut').textContent = fmtWh(d.e_out);
+      document.getElementById('enBars').innerHTML = d.eh_out.map((o, k) => {
+        const lbl = String(((curH - (23 - k)) % 24 + 24) % 24).padStart(2, '0') + ':00';
+        return '<div class="eb" title="' + lbl + ' \u2022 charging ' + fmtWh(d.eh_in[k]) + ', usage ' + fmtWh(o) + '"><div class="u"><span style="height:' +
+          (d.eh_in[k] / max * 100) + '%"></span></div><div class="dn"><span style="height:' + (o / max * 100) + '%"></span></div></div>';
+      }).join('');
+      note.textContent = 'Tercatat ' + d.e_cov.toFixed(1) + ' jam dari 24 jam. Hijau: charging, kuning: usage (selisih bersih di baterai).';
     }
     renderEnergy(); setInterval(renderEnergy, 60000);
     const _updateUI = updateUI;
