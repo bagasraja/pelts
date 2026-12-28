@@ -79,7 +79,7 @@
     .man-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px;font-weight:600}
     .man-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--border)}
     .man-name{font-weight:600}.man-name small{display:block;color:var(--muted);font-weight:400;font-size:12px}
-    .lvl{display:flex;align-items:center;gap:10px}.lvl input{width:180px;accent-color:var(--accent)}
+    .lvl{display:flex;align-items:center;gap:10px}.lvl input[type=time]{width:auto;font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text)}.lvl{flex-wrap:wrap}.lvl input{width:180px;accent-color:var(--accent)}
     .seg{display:flex;gap:4px;padding:3px;background:var(--card-2);border-radius:999px}
     .seg button{min-height:32px;padding:4px 14px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-family:inherit;font-weight:500;font-size:13px;cursor:pointer;transition:background .2s,color .2s}
     .seg button:hover{background:var(--raised)}.seg button.active{background:var(--accent);color:var(--bg)}
@@ -151,7 +151,6 @@
       <button id="clockToggle" class="chip-btn" type="button">24j</button>
       <button id="unitToggle" class="chip-btn" type="button">°C</button>
       <button id="themeToggle" class="chip-btn" type="button">Gelap</button>
-      <button id="demoToggle" class="chip-btn" type="button" aria-pressed="false">Demo</button>
     </div>
   </header>
 
@@ -162,10 +161,10 @@
   </div>
 
   <main class="dash">
-  <section class="a-kpi"><div class="section-title">Kelistrikan PLTS &amp; Proteksi LVD</div>
+  <section class="a-kpi"><div class="section-title">Kelistrikan PLTS</div>
   <div class="grid">
     <div class="card">
-      <div class="label">Tegangan Baterai (LiFePO4 4S)</div>
+      <div class="label">Tegangan Baterai</div>
       <div class="val"><span id="v">--</span> <span class="unit">V</span></div>
     </div>
     <div class="card">
@@ -180,7 +179,7 @@
       <div class="label">Estimasi SoC</div>
       <div class="val"><span id="soc">--</span> <span class="unit">%</span></div>
       <div class="bar-bg"><div id="socBar" class="bar-fill"></div></div>
-      <div class="meta" id="batInfo">45 Ah &bull; 4S</div>
+      <div class="meta" id="batInfo">45 Ah</div>
     </div>
   </div>
 
@@ -204,7 +203,7 @@
       <rect x="300" y="50" width="110" height="120" rx="12" fill="var(--hero-bg)" stroke="currentColor" stroke-opacity=".4" stroke-width="2"/>
       <clipPath id="bc"><rect x="305" y="55" width="100" height="110" rx="8"/></clipPath>
       <rect id="fBat" class="bat-fill" clip-path="url(#bc)" x="305" y="165" width="100" height="0" fill="var(--ok)" fill-opacity=".75"/>
-      <text x="355" y="34" text-anchor="middle" font-size="12" fill-opacity=".7">4S 45 Ah</text>
+      <text x="355" y="34" text-anchor="middle" font-size="12" fill-opacity=".7">45 Ah</text>
       <text id="fSoc" x="355" y="118" text-anchor="middle" font-size="26" font-weight="700" style="paint-order:stroke;stroke:var(--hero-bg);stroke-width:4px">--%</text>
       <text id="fPow" x="355" y="198" text-anchor="middle" font-size="13">-- W</text>
       <path class="f-line" d="M416 110H500M500 65V155M500 65H530M500 110H530M500 155H530"/>
@@ -233,7 +232,6 @@
         <span id="d1" class="dot"></span>
         <div>
           <div class="relay-title">CH1 PJU 100%</div>
-          <div class="relay-desc">Bypass (GPIO 26)</div>
         </div>
       </div>
       <span id="s1" class="state">--</span>
@@ -243,7 +241,6 @@
         <span id="d2" class="dot"></span>
         <div>
           <div class="relay-title">Lampu PJU</div>
-          <div class="relay-desc">MOSFET D4184 (PWM GPIO 14)</div>
         </div>
       </div>
       <span id="s2" class="state">--</span>
@@ -253,7 +250,6 @@
         <span id="d3" class="dot"></span>
         <div>
           <div class="relay-title">CH3 USB Charger</div>
-          <div class="relay-desc">Type-A &amp; C (GPIO 33)</div>
         </div>
       </div>
       <span id="s3" class="state">--</span>
@@ -263,7 +259,6 @@
         <span id="d4" class="dot"></span>
         <div>
           <div class="relay-title">CH4 Inverter</div>
-          <div class="relay-desc">1000W LVD (GPIO 25)</div>
         </div>
       </div>
       <span id="s4" class="state">--</span>
@@ -281,7 +276,9 @@
       <div class="seg" data-c="ch3"><button type="button" data-m="auto">Nyala</button><button type="button" data-m="off">Matikan</button></div></div>
     <div class="man-row"><div class="man-name">Inverter<small>CH4</small></div>
       <div class="seg" data-c="ch4"><button type="button" data-m="auto">Nyala</button><button type="button" data-m="off">Matikan</button></div></div>
-    <div class="meta" id="manNote">Manual bisa mematikan beban atau mengatur terang lampu PJU (0-100%). Proteksi baterai (LVD) tetap menang atas perintah manual, dan manual kembali otomatis setelah 60 menit.</div>
+    <div class="man-row"><div class="man-name">Jam uji jadwal<small id="clkTxt">memakai jam asli</small></div>
+      <div class="lvl"><input id="clk" type="time" value="17:00" aria-label="Jam uji"><button class="chip-btn" id="clkGo" type="button">Pakai jam ini</button><button class="chip-btn" id="clkReal" type="button">Jam asli</button></div></div>
+    <div class="meta" id="manNote">Manual bisa mematikan beban atau mengatur terang lampu PJU (0-100%). Proteksi baterai tetap menang atas perintah manual, dan manual kembali otomatis setelah 60 menit.</div>
   </div>
   <dialog id="secDlg"><div class="dlg-title">Rahasia kontrol</div>
     <div class="meta">Sama dengan CMD_SECRET di firmware. Hanya disimpan di tab ini dan tidak pernah dikirim ke broker.</div>
@@ -922,7 +919,6 @@
     }
     async function sendCmd(c, m) {
       const note = document.getElementById('manNote'), ref = window.mqttRef;
-      if (demoTimer) { note.textContent = 'Matikan mode Demo dulu sebelum mengontrol perangkat.'; return; }
       if (!ref || !ref.connected) { note.textContent = 'Belum tersambung ke server.'; return; }
       if (!(window.crypto && crypto.subtle)) { note.textContent = 'Kontrol butuh HTTPS. Buka halaman dengan https://'; return; }
       if (!secret) {
@@ -947,13 +943,21 @@
       const v = Number(lvl.value);
       sendCmd('pju', v <= 0 ? 'off' : v >= 100 ? 'full' : 'p' + v);
     });
+    document.getElementById('clkGo').addEventListener('click', () => {
+      const v = document.getElementById('clk').value;
+      if (v) sendCmd('clk', v.replace(':', '').slice(0, 4));
+    });
+    document.getElementById('clkReal').addEventListener('click', () => sendCmd('clk', 'auto'));
     function updateMan(d) {
       if (d.man_pju === undefined) return;
       document.querySelectorAll('#manCard .seg').forEach(seg => {
         const c = seg.dataset.c, cur = c === 'pju' ? (d.man_pju === 'dim' ? 'p' + d.man_duty : d.man_pju) : (d['man_' + c + '_off'] ? 'off' : 'auto');
         seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.m === cur));
       });
-      const active = d.man_pju !== 'auto' || d.man_ch3_off || d.man_ch4_off;
+      const t = d.test_min;
+      document.getElementById('clkTxt').textContent = t >= 0 ?
+        'jam uji aktif: ' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') : 'memakai jam asli';
+      const active = t >= 0 || d.man_pju !== 'auto' || d.man_ch3_off || d.man_ch4_off;
       document.getElementById('manState').textContent = active ?
         'Mode manual \u2022 kembali otomatis dalam ' + Math.max(1, Math.ceil(d.man_left / 60)) + ' menit' : 'Mode otomatis';
       if (Date.now() - lastSentMs < 15000 && CMD_MSG[d.cmd]) {
@@ -962,24 +966,7 @@
       }
     }
 
-    // Mode demo: data simulasi untuk mencoba tampilan tanpa perangkat
-    let demoTimer = null, demoT = 0;
-    document.getElementById('demoToggle').addEventListener('click', e => {
-      const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
-      e.currentTarget.setAttribute('aria-pressed', on);
-      clearInterval(demoTimer); demoTimer = null;
-      if (!on) return;
-      const step = () => {
-        demoT += 0.25;
-        const sun = Math.max(0, Math.sin(demoT / 3)), load = 20 + 25 * (1 - sun);
-        const cur = load / 13, v = 13 + sun * .6 + Math.sin(demoT) * .05;
-        updateUI({ voltage_V: v, current_A: cur, power_W: cur * v, soc_pct: 55 + sun * 30, pwm_pct: sun > .3 ? 0 : 60,
-          pju_mode: sun > .3 ? 'Siang: PJU mati' : 'Malam: dimming 60%', ch1_pju100: 0, ch2_pjudim: sun <= .3, ch3_charger: 1, ch4_inverter: sun > .6,
-          sensor_ok: 1, ok: 1, temp: 30 + sun * 4, code: sun > .3 ? 1 : 3, day: sun > .1 ? 1 : 0, hum: 70 - sun * 15, wind: 8 + sun * 3,
-          uv: sun * 9, uvMax: 10, cloud: 30 + (1 - sun) * 40, sunSec: 21600, daySec: 43200, rad: sun * 850 });
-      };
-      step(); demoTimer = setInterval(step, 1500);
-    });
+    const demoTimer = null;   // mode demo dihapus
     applyTheme();
 
     // ================= INDIKATOR PERANGKAT OFFLINE =================
