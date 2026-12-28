@@ -169,11 +169,11 @@
       <div class="val"><span id="v">--</span> <span class="unit">V</span></div>
     </div>
     <div class="card">
-      <div class="label">Charging (PV)</div>
+      <div class="label">Baterai diisi</div>
       <div class="val"><span id="i">--</span> <span class="unit">W</span></div><div class="meta" id="chgA">-- A</div>
     </div>
     <div class="card">
-      <div class="label">Usage (beban)</div>
+      <div class="label">Baterai dipakai</div>
       <div class="val"><span id="p">--</span> <span class="unit">W</span></div><div class="meta" id="useA">-- A</div>
     </div>
     <div class="card">
@@ -290,8 +290,8 @@
   <section class="a-energy"><div class="section-title">Energi 24 jam terakhir</div>
   <div class="card" id="energyCard">
     <div class="en-stats">
-      <div><div class="label">Charging</div><div class="val sun-val"><span id="enIn">--</span></div></div>
-      <div><div class="label">Usage</div><div class="val"><span id="enOut">--</span></div></div>
+      <div><div class="label">Masuk ke baterai</div><div class="val sun-val"><span id="enIn">--</span></div></div>
+      <div><div class="label">Keluar dari baterai</div><div class="val"><span id="enOut">--</span></div></div>
     </div>
     <div id="enBars" class="en-bars" aria-label="Energi per jam, 24 jam terakhir"></div>
     <div class="meta" id="enNote">Menunggu data…</div>
@@ -303,8 +303,8 @@
       <div class="label">Grafik Real-Time (30 Data Terakhir)</div>
       <div class="tabs">
         <button class="tab active" data-metric="voltage_V" type="button">Tegangan</button>
-        <button class="tab" data-metric="chg_W" type="button">Charging</button>
-        <button class="tab" data-metric="use_W" type="button">Usage</button>
+        <button class="tab" data-metric="chg_W" type="button">Diisi</button>
+        <button class="tab" data-metric="use_W" type="button">Dipakai</button>
       </div>
     </div>
     <div id="chartStats"></div>
@@ -506,8 +506,8 @@
     // ================================================================
     const seriesMeta = {
       voltage_V: { label: 'Tegangan (V)', color: '#c6d99b', bg: 'rgba(198, 217, 155, 0.14)' },
-      chg_W: { label: 'Charging (W)',     color: '#b2bdb0', bg: 'rgba(178, 189, 176, 0.10)' },
-      use_W: { label: 'Usage (W)',     color: '#a7c979', bg: 'rgba(167, 201, 121, 0.12)' }
+      chg_W: { label: 'Baterai diisi (W)',     color: '#b2bdb0', bg: 'rgba(178, 189, 176, 0.10)' },
+      use_W: { label: 'Baterai dipakai (W)',     color: '#a7c979', bg: 'rgba(167, 201, 121, 0.12)' }
     };
     const chartLabels = [];
     const seriesData = { voltage_V: [], chg_W: [], use_W: [] };
@@ -800,10 +800,10 @@
         bat.style.fill = soc >= 50 ? 'var(--ok)' : soc >= 20 ? 'var(--warn)' : 'var(--err)';
         document.getElementById('fSoc').textContent = Math.round(soc) + '%';
       }
-      document.getElementById('fPow').textContent = (chg ? 'charging ' : 'usage ') + P.toFixed(1) + ' W';
+      document.getElementById('fPow').textContent = (chg ? 'diisi ' : 'dipakai ') + P.toFixed(1) + ' W';
       [d.ch2_pjudim, d.ch3_charger, d.ch4_inverter].forEach((s, i) =>
         document.getElementById('ld' + (i + 2)).classList.toggle('lit', Boolean(s)));
-      document.getElementById('fCap').textContent = P < 0.5 ? 'Tidak ada aliran daya' : chg ? 'PV mengisi baterai' : 'Baterai melayani beban';
+      document.getElementById('fCap').textContent = P < 0.5 ? 'Tidak ada aliran daya' : chg ? 'Baterai sedang diisi' : 'Baterai sedang dipakai';
       const sky = d.ok && d.day === 0 ? 'night' : (d.ok && d.code >= 51 && d.code < 100 ? 'rain' : 'day');
       document.getElementById('hero').dataset.sky = sky;
     }
@@ -849,10 +849,10 @@
       document.getElementById('enOut').textContent = fmtWh(d.e_out);
       document.getElementById('enBars').innerHTML = d.eh_out.map((o, k) => {
         const lbl = String(((curH - (23 - k)) % 24 + 24) % 24).padStart(2, '0') + ':00';
-        return '<div class="eb" title="' + lbl + ' \u2022 charging ' + fmtWh(d.eh_in[k]) + ', usage ' + fmtWh(o) + '"><div class="u"><span style="height:' +
+        return '<div class="eb" title="' + lbl + ' \u2022 diisi ' + fmtWh(d.eh_in[k]) + ', dipakai ' + fmtWh(o) + '"><div class="u"><span style="height:' +
           (d.eh_in[k] / max * 100) + '%"></span></div><div class="dn"><span style="height:' + (o / max * 100) + '%"></span></div></div>';
       }).join('');
-      note.textContent = 'Tercatat ' + d.e_cov.toFixed(1) + ' jam dari 24 jam. Hijau: charging, kuning: usage (selisih bersih di baterai).' +
+      note.textContent = 'Tercatat ' + d.e_cov.toFixed(1) + ' jam dari 24 jam. Hijau: diisi, kuning: dipakai. Nilai bersih di baterai, bukan total PV atau total beban.' +
         (d.rst ? ' ESP32 menyala ' + Math.floor(d.up / 60) + ' menit, restart terakhir: ' + d.rst + '.' : '');
     }
     renderEnergy(); setInterval(renderEnergy, 60000);
