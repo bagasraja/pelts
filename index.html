@@ -140,7 +140,7 @@
     <div class="brand">
       <img class="brand-logo" src="91c8ea84-6568-48b8-ac39-ceb90e357a04_removalai_preview.png" alt="Unesa Smart Sustainability Campus">
       <div>
-        <h1>PLTS Hybird, Smart Gazebo &amp; Cuaca</h1>
+        <h1>PLTS Off-Grid, Smart Gazebo &amp; Cuaca</h1>
         <div class="sub">Unesa Smart Sustainability Campus &bull; Surabaya</div>
       </div>
     </div>
@@ -169,12 +169,12 @@
       <div class="val"><span id="v">--</span> <span class="unit">V</span></div>
     </div>
     <div class="card">
-      <div class="label">Baterai diisi</div>
-      <div class="val"><span id="i">--</span> <span class="unit">W</span></div><div class="meta" id="chgA">-- A</div>
+      <div class="label">Daya bersih baterai</div>
+      <div class="val"><span id="i">--</span> <span class="unit">W</span></div><div class="meta" id="chgA">--</div>
     </div>
     <div class="card">
-      <div class="label">Baterai dipakai</div>
-      <div class="val"><span id="p">--</span> <span class="unit">W</span></div><div class="meta" id="useA">-- A</div>
+      <div class="label">Arus bersih baterai</div>
+      <div class="val"><span id="p">--</span> <span class="unit">A</span></div><div class="meta" id="useA">selisih arus SCC dan beban</div>
     </div>
     <div class="card">
       <div class="label">Estimasi SoC</div>
@@ -585,10 +585,10 @@
       const pwm = isValidNum(d.pwm_pct) ? Math.min(100, d.pwm_pct) : null;
 
       document.getElementById('v').textContent = hasV ? d.voltage_V.toFixed(2) : '--';
-      document.getElementById('i').textContent = hasP ? Math.max(0, -d.power_W).toFixed(2) : '--';   // minus = charging
-      document.getElementById('chgA').textContent = hasI ? Math.max(0, -d.current_A).toFixed(2) + ' A' : '-- A';
-      document.getElementById('useA').textContent = hasI ? Math.max(0, d.current_A).toFixed(2) + ' A' : '-- A';
-      document.getElementById('p').textContent = hasP ? Math.max(0, d.power_W).toFixed(2) : '--';
+      document.getElementById('i').textContent = hasP ? Math.abs(d.power_W).toFixed(2) : '--';
+      document.getElementById('chgA').textContent = !hasP ? '--' : Math.abs(d.power_W) < 0.5 ? 'seimbang' :
+        d.power_W < 0 ? '\u2191 baterai sedang diisi' : '\u2193 baterai sedang dipakai';
+      document.getElementById('p').textContent = hasI ? Math.abs(d.current_A).toFixed(2) : '--';
       document.getElementById('soc').textContent = soc !== null ? soc.toFixed(1) : '--';
 
       const socBar = document.getElementById('socBar');
