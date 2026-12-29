@@ -133,11 +133,10 @@
     body.offline .a-kpi,body.offline .a-flow,body.offline .a-wx,body.offline .pju-card,body.offline .relay-grid,body.offline #manCard{filter:grayscale(1);opacity:.5}
     body.offline .f-run{opacity:0}body.offline .dot.active{animation:none;box-shadow:none}
     .eb{grid-template-rows:1fr 1fr!important}.eb .dn{display:flex;min-width:0}.eb .u span{background:var(--ok)}.eb .dn span{background:var(--warn)}
-    .a-map{grid-area:map}
-  .dash .map-card{padding:0;overflow:hidden}
-  .map-card iframe{display:block;width:100%;height:320px;border:0}
-  .map-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px 18px;color:var(--secondary)}
-  .map-bar a{text-decoration:none}
+    .a-map{grid-area:map}.dash .map-card{padding:0;overflow:hidden}
+    .map-card iframe{display:block;width:100%;height:320px;border:0}
+    .map-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px 18px;color:var(--secondary);font-variant-numeric:tabular-nums}
+    .map-bar a{text-decoration:none}
   </style>
 </head>
 <body>
@@ -145,7 +144,7 @@
     <div class="brand">
       <img class="brand-logo" src="91c8ea84-6568-48b8-ac39-ceb90e357a04_removalai_preview.png" alt="Unesa Smart Sustainability Campus">
       <div>
-        <h1>PLTS Off-Grid, Smart Gazebo &amp; Cuaca</h1>
+        <h1>PLTS Hybird, Smart Gazebo &amp; Cuaca</h1>
         <div class="sub">Unesa Smart Sustainability Campus &bull; Surabaya</div>
       </div>
     </div>
@@ -303,17 +302,13 @@
   </div>
 
   </section>
-      <section class="a-map">
-  <div class="section-title">Lokasi panel</div>
-  <div class="card map-card">
-    <iframe title="Peta lokasi panel PLTS" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-      src="https://maps.google.com/maps?q=-7.301178,112.671293&z=17&output=embed"></iframe>
-    <div class="map-bar">
-      <span>-7.301178, 112.671293</span>
-      <a class="chip-btn" href="https://maps.app.goo.gl/U4Nwes8smPX2nMCG8" target="_blank" rel="noopener">Buka di Google Maps</a>
+  <section class="a-map">
+    <div class="section-title">Lokasi panel</div>
+    <div class="card map-card">
+      <iframe title="Peta lokasi panel PLTS" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=-7.301178,112.671293&z=17&output=embed"></iframe>
+      <div class="map-bar"><span>-7.301178, 112.671293</span><a class="chip-btn" href="https://maps.app.goo.gl/U4Nwes8smPX2nMCG8" target="_blank" rel="noopener">Buka di Google Maps</a></div>
     </div>
-  </div>
-</section>
+  </section>
   <section class="a-chart"><div class="card chart-card">
     <div class="chart-header">
       <div class="label">Grafik Real-Time (30 Data Terakhir)</div>
@@ -368,6 +363,7 @@
   </div>
 
   </section>
+  
   </main>
   <footer>
     <span hidden><code id="brokerLabel"></code><code id="topicLabel"></code></span>
@@ -992,15 +988,31 @@
     updateUI = function (d) { _updateUIoff(d); lastRx = Date.now(); lastDevTime = typeof d.time === 'string' ? d.time : ''; checkOffline(); };
     new MutationObserver(checkOffline).observe(document.getElementById('mqttBadge'), { childList: true, characterData: true, subtree: true });
     setInterval(checkOffline, 2000);
-        // ===== SoC dihitung sejak baterai penuh =====
-    const FULL_KEY = 'ussc_full', CAP_WH = 540;
-    let anchor = null, lastData = null;
-    try { anchor = JSON.parse(loadPref(FULL_KEY, 'null')); } catch {}
-    const hourNow = () => Math.floor(Date.now() / 3600000);
 
+    // ===== SoC dihitung sejak baterai penuh (disimpan di browser ini saja) =====
+    const FULL_KEY = 'ussc_full', CAP_WH = 540;
+    let anchor = null, lastData = null, sejakPenuh = 0;
+    try { anchor = JSON.parse(loadPref(FULL_KEY, 'null')); } catch { anchor = null; }
+    const hourNow = () => Math.floor(Date.now() / 3600000);
+    const topicFull = baseTopic + '/full';
+    if (window.mqttRef) {
+      window.mqttRef.on('connect', () => window.mqttRef.subscribe(topicFull));
+      window.mqttRef.on('message', (topic, payload) => {
+        if (topic !== topicFull) return;
+        try {
+          const a = JSON.parse(payload.toString());
+          if ([a.h, a.i, a.o].every(Number.isFinite) && a.h <= hourNow() && (!anchor || a.h >= anchor.h)) {
+            anchor = a; savePref(FULL_KEY, JSON.stringify(a));
+            if (lastData) applySoc(lastData);
+          }
+        } catch { /* pesan rusak: abaikan */ }
+      });
+    }
     function markFull(d) {
       anchor = { h: hourNow(), i: d.eh_in[23], o: d.eh_out[23] };
       savePref(FULL_KEY, JSON.stringify(anchor));
+      // retained: perangkat lain (dan yang baru membuka halaman) ikut menerima titik penuh ini
+      if (window.mqttRef && window.mqttRef.connected) window.mqttRef.publish(topicFull, JSON.stringify(anchor), { retain: true });
     }
     function applySoc(d) {
       if (!anchor) return;
@@ -1015,33 +1027,33 @@
       document.getElementById('soc').textContent = pct.toFixed(1);
       document.getElementById('socBar').style.width = pct + '%';
       document.getElementById('batInfo').textContent =
-        (pct * 0.45).toFixed(1) + ' Ah / 45 Ah • ' + Math.round(wh) + ' Wh • dihitung sejak penuh';
+        (pct * 0.45).toFixed(1) + ' Ah / 45 Ah \u2022 ' + Math.round(wh) + ' Wh \u2022 dihitung sejak penuh';
       document.getElementById('fSoc').textContent = Math.round(pct) + '%';
       const bat = document.getElementById('fBat');
       bat.setAttribute('height', 1.1 * pct);
       bat.setAttribute('y', 165 - 1.1 * pct);
     }
-
     const fullBtn = document.createElement('button');
-    fullBtn.type = 'button';
-    fullBtn.className = 'chip-btn';
-    fullBtn.textContent = 'Tandai penuh';
-    fullBtn.style.marginTop = '8px';
+    fullBtn.type = 'button'; fullBtn.className = 'chip-btn';
+    fullBtn.textContent = 'Tandai penuh'; fullBtn.style.marginTop = '8px'; fullBtn.style.display = 'none';
+    let unlocked = false;
     document.getElementById('batInfo').after(fullBtn);
     fullBtn.addEventListener('click', () => {
       if (lastData && confirm('Baterai benar-benar penuh sekarang?')) { markFull(lastData); applySoc(lastData); }
     });
-
     const uiSebelumSoc = updateUI;
     updateUI = function (d) {
       uiSebelumSoc(d);
       if (!Array.isArray(d.eh_in) || !Array.isArray(d.eh_out)) return;
       lastData = d;
-     // penuh: matahari kuat, tegangan >= 13,45 V, tapi arus masuk kecil, bertahan 10 menit
+      // tombol "Tandai penuh" hanya muncul setelah perangkat menerima rahasia yang benar
+      if (secret && d.cmd === 'ok' && Date.now() - lastSentMs < 15000) unlocked = true;
+      fullBtn.style.display = unlocked && secret ? '' : 'none';
+      // penuh: matahari kuat, tegangan >= 13,45 V, arus masuk kecil, bertahan 10 menit
       const kandidat = d.voltage_V >= 13.45 && d.current_A < 0 && d.current_A > -1.0 && d.rad > 500;
-      if (!kandidat) window.sejakPenuh = 0;
-      else if (!window.sejakPenuh) window.sejakPenuh = Date.now();
-      else if (Date.now() - window.sejakPenuh > 600000) markFull(d);
+      if (!kandidat) sejakPenuh = 0;
+      else if (!sejakPenuh) sejakPenuh = Date.now();
+      else if (Date.now() - sejakPenuh > 600000) markFull(d);
       applySoc(d);
     };
   </script>
