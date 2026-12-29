@@ -992,6 +992,58 @@
     updateUI = function (d) { _updateUIoff(d); lastRx = Date.now(); lastDevTime = typeof d.time === 'string' ? d.time : ''; checkOffline(); };
     new MutationObserver(checkOffline).observe(document.getElementById('mqttBadge'), { childList: true, characterData: true, subtree: true });
     setInterval(checkOffline, 2000);
+        // ===== SoC dihitung sejak baterai penuh =====
+    const FULL_KEY = 'ussc_full', CAP_WH = 540;
+    let anchor = null, lastData = null;
+    try { anchor = JSON.parse(loadPref(FULL_KEY, 'null')); } catch {}
+    const hourNow = () => Math.floor(Date.now() / 3600000);
+
+    function markFull(d) {
+      anchor = { h: hourNow(), i: d.eh_in[23], o: d.eh_out[23] };
+      savePref(FULL_KEY, JSON.stringify(anchor));
+    }
+    function applySoc(d) {
+      if (!anchor) return;
+      const age = hourNow() - anchor.h;
+      if (age < 0 || age > 22) return;               // terlalu lama: kembali ke estimasi tegangan
+      let net = 0;
+      for (let k = 23 - age; k < 24; k++) {
+        const first = k === 23 - age;
+        net += (d.eh_in[k] - (first ? anchor.i : 0)) * 0.98 - (d.eh_out[k] - (first ? anchor.o : 0));
+      }
+      const wh = Math.min(CAP_WH, Math.max(0, CAP_WH + net)), pct = wh / CAP_WH * 100;
+      document.getElementById('soc').textContent = pct.toFixed(1);
+      document.getElementById('socBar').style.width = pct + '%';
+      document.getElementById('batInfo').textContent =
+        (pct * 0.45).toFixed(1) + ' Ah / 45 Ah • ' + Math.round(wh) + ' Wh • dihitung sejak penuh';
+      document.getElementById('fSoc').textContent = Math.round(pct) + '%';
+      const bat = document.getElementById('fBat');
+      bat.setAttribute('height', 1.1 * pct);
+      bat.setAttribute('y', 165 - 1.1 * pct);
+    }
+
+    const fullBtn = document.createElement('button');
+    fullBtn.type = 'button';
+    fullBtn.className = 'chip-btn';
+    fullBtn.textContent = 'Tandai penuh';
+    fullBtn.style.marginTop = '8px';
+    document.getElementById('batInfo').after(fullBtn);
+    fullBtn.addEventListener('click', () => {
+      if (lastData && confirm('Baterai benar-benar penuh sekarang?')) { markFull(lastData); applySoc(lastData); }
+    });
+
+    const uiSebelumSoc = updateUI;
+    updateUI = function (d) {
+      uiSebelumSoc(d);
+      if (!Array.isArray(d.eh_in) || !Array.isArray(d.eh_out)) return;
+      lastData = d;
+     // penuh: matahari kuat, tegangan >= 13,45 V, tapi arus masuk kecil, bertahan 10 menit
+      const kandidat = d.voltage_V >= 13.45 && d.current_A < 0 && d.current_A > -1.0 && d.rad > 500;
+      if (!kandidat) window.sejakPenuh = 0;
+      else if (!window.sejakPenuh) window.sejakPenuh = Date.now();
+      else if (Date.now() - window.sejakPenuh > 600000) markFull(d);
+      applySoc(d);
+    };
   </script>
 </body>
 </html>
