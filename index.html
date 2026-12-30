@@ -1056,6 +1056,12 @@
       else if (Date.now() - sejakPenuh > 600000) markFull(d);
       applySoc(d);
     };
+    // perangkat yang menyimpan titik penuh mengirim ulang tiap 15 detik, jadi HP yang baru dibuka ikut dapat
+    setInterval(() => {
+      const c = window.mqttRef;
+      if (anchor && c && c.connected && hourNow() - anchor.h <= 22) c.publish(topicFull, JSON.stringify(anchor), { retain: true });
+    }, 15000);
+    document.querySelector('footer').insertAdjacentHTML('beforeend', '<div>Versi web: sinkron-2</div>');
   </script>
 </body>
 </html>
