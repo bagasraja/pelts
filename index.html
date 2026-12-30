@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Monitor PLTS, Smart Gazebo &amp; Cuaca — USSC</title>
+  <title>PLTS Hybrid, Smart Gazebo &amp; Cuaca — USSC</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="91c8ea84-6568-48b8-ac39-ceb90e357a04_removalai_preview.png">
   <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
@@ -144,7 +144,7 @@
     <div class="brand">
       <img class="brand-logo" src="91c8ea84-6568-48b8-ac39-ceb90e357a04_removalai_preview.png" alt="Unesa Smart Sustainability Campus">
       <div>
-        <h1>PLTS Hybird, Smart Gazebo &amp; Cuaca</h1>
+        <h1>PLTS Hybrid, Smart Gazebo &amp; Cuaca</h1>
         <div class="sub">Unesa Smart Sustainability Campus &bull; Surabaya</div>
       </div>
     </div>
@@ -990,11 +990,11 @@
     setInterval(checkOffline, 2000);
 
     // ===== SoC dihitung sejak baterai penuh (disimpan di browser ini saja) =====
-    const FULL_KEY = 'ussc_full', CAP_WH = 540;
+    const FULL_KEY = 'ussc_full2', CAP_WH = 540;
     let anchor = null, lastData = null, sejakPenuh = 0;
     try { anchor = JSON.parse(loadPref(FULL_KEY, 'null')); } catch { anchor = null; }
     const hourNow = () => Math.floor(Date.now() / 3600000);
-    const topicFull = baseTopic + '/full';
+    const topicFull = baseTopic + '/full2';
     if (window.mqttRef) {
       window.mqttRef.on('connect', () => window.mqttRef.subscribe(topicFull));
       window.mqttRef.on('message', (topic, payload) => {
@@ -1061,7 +1061,7 @@
       const c = window.mqttRef;
       if (anchor && c && c.connected && hourNow() - anchor.h <= 22) c.publish(topicFull, JSON.stringify(anchor), { retain: true });
     }, 15000);
-    document.querySelector('footer').insertAdjacentHTML('beforeend', '<div>Versi web: sinkron-2</div>');
+    document.querySelector('footer').insertAdjacentHTML('beforeend', '<div>Versi web: sinkron-3</div>');
   </script>
 </body>
 </html>
