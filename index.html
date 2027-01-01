@@ -1071,6 +1071,49 @@
         }
       });
     }
+        // ===== Log perangkat (dari pesan MQTT) =====
+    const logBox = document.createElement('div');
+    logBox.innerHTML = '<div class="section-title" style="margin:16px 0 8px">Log perangkat</div>' +
+      '<div class="card"><div style="display:flex;gap:8px;margin-bottom:10px">' +
+      '<button type="button" class="chip-btn" id="logPause">Jeda</button>' +
+      '<button type="button" class="chip-btn" id="logClear">Bersihkan</button></div>' +
+      '<pre id="logOut" style="height:260px;overflow:auto;white-space:pre-wrap;font:12px/1.6 ui-monospace,monospace;margin:0"></pre></div>';
+    document.querySelector('footer').before(logBox);
+    const logOut = document.getElementById('logOut');
+    let logPaused = false, logLines = [], prev = null;
+    function addLog(text) {
+      if (logPaused) return;
+      logLines.push(new Date().toLocaleTimeString('id-ID') + '  ' + text);
+      if (logLines.length > 200) logLines.shift();
+      const atBottom = logOut.scrollHeight - logOut.scrollTop - logOut.clientHeight < 30;
+      logOut.textContent = logLines.join('\n');
+      if (atBottom) logOut.scrollTop = logOut.scrollHeight;
+    }
+    document.getElementById('logPause').onclick = e => { logPaused = !logPaused; e.target.textContent = logPaused ? 'Lanjut' : 'Jeda'; };
+    document.getElementById('logClear').onclick = () => { logLines = []; logOut.textContent = ''; };
+
+    if (window.mqttRef) {
+      const cmdTopic = baseTopic + '/cmd';
+      window.mqttRef.on('connect', () => { window.mqttRef.subscribe(cmdTopic); addLog('[WEB] Tersambung ke broker'); });
+      window.mqttRef.on('close', () => { if (prev) addLog('[WEB] Koneksi ke broker terputus'); prev = null; });
+      window.mqttRef.on('message', (topic, payload, packet) => {
+        const text = payload.toString();
+        if (topic === CONFIG.topicStatus) return addLog('[STATUS] ' + text + (packet.retain ? ' (pesan tersimpan)' : ''));
+        let d;
+        try { d = JSON.parse(text); } catch { return; }
+        if (topic === cmdTopic) return addLog('[PERINTAH] ' + d.c + ' -> ' + d.m);
+        if (topic !== CONFIG.topicState) return;
+        if (prev) {
+          if (d.up < prev.up) addLog('[SISTEM] ESP32 restart: ' + d.rst);
+          [['ch2_pjudim', 'Lampu'], ['ch3_charger', 'USB'], ['ch4_inverter', 'Inverter']].forEach(([k, nama]) => {
+            if (d[k] !== prev[k]) addLog('[RELAY] ' + nama + (d[k] ? ' ON' : ' OFF'));
+          });
+          if (d.cmd !== prev.cmd) addLog('[CMD] hasil: ' + d.cmd);
+        }
+        prev = d;
+        addLog('[DATA] ' + d.voltage_V + ' V, ' + d.current_A + ' A, ' + d.power_W + ' W, PWM ' + d.pwm_pct + '%, RSSI ' + d.rssi + ' dBm');
+      });
+    }
   </script>
 </body>
 </html>
