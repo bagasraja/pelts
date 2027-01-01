@@ -1062,6 +1062,15 @@
       if (anchor && c && c.connected && hourNow() - anchor.h <= 22) c.publish(topicFull, JSON.stringify(anchor), { retain: true });
     }, 15000);
     document.querySelector('footer').insertAdjacentHTML('beforeend', '<div>Versi web: sinkron-3</div>');
+    //coba
+        // data yang baru dikirim (bukan pesan tersimpan) berarti perangkat online
+    if (window.mqttRef) {
+      window.mqttRef.on('message', (topic, payload, packet) => {
+        if (topic === CONFIG.topicState && !packet.retain) {
+          setBadge('mqttBadge', 'Perangkat: Online', 'on');
+        }
+      });
+    }
   </script>
 </body>
 </html>
